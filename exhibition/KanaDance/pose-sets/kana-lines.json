@@ -1,10 +1,10 @@
 {
  "_meta": {
   "purpose": "KanaDance の字と線の対応（字 → 一筆書きの線）。判定に使う字もこの一覧で決まる",
-  "source": "アーティファクト「身振りスケッチ」のスケッチ帳（DB コレクション sketches）",
+  "source": "Supabase kana_lines（身振りスケッチ sketch/ が書く）の控え",
   "artifactUrl": "https://claude.ai/artifact/QjDLJ7joViV3WpuqnJRuug",
-  "exportedAt": "2026-11-04 (JST)",
-  "rule": "1字1件。スケッチ帳に同じ字が2件あるときは、KanaDance から取り込んだ手本（KD）より自分で引いたものを採る",
+  "exportedAt": "2026-12-08 15:57 (JST)",
+  "rule": "1字1件。ふだんは kana_lines を直接読み、これは読めないとき（表が無い・ネットが無い）だけ使う",
   "coords": "座標はここには無い。Supabase poses（登録モードで撮った行）を字で突き合わせる"
  },
  "lines": {
@@ -126,14 +126,14 @@
    "RS-RE-RL"
   ],
   "ヒ": [
-   "H-N-W-RL",
-   "N-RH"
+   "RH-N",
+   "H-N-W-RL"
   ],
   "フ": [
    "LH-RS-LL"
   ],
   "ヘ": [
-   "LH-N-RL"
+   "LL-LH-RL"
   ],
   "ホ": [
    "LH-LE-LS-N-RS-RE-RH",
@@ -151,7 +151,7 @@
    "LK-LL"
   ],
   "ム": [
-   "H-LK-LL"
+   "LH-W-RL-RK"
   ],
   "メ": [
    "LH-W-RL",
@@ -171,18 +171,16 @@
    "LK-W-RK"
   ],
   "ヨ": [
-   "LH-LS",
-   "RH-RE",
-   "LL-LK",
-   "LS-RE-LK"
+   "RH-RE-LE-LH",
+   "H-N"
   ],
   "ラ": [
-   "LE-RE",
-   "LH-RH-LL"
+   "RH-RE",
+   "LH-RS-RL"
   ],
   "リ": [
-   "RE-RH",
-   "RS-W-LL"
+   "LE-LH",
+   "RE-RH-LL"
   ],
   "ル": [
    "RH-LK-LL",
@@ -193,6 +191,17 @@
   ],
   "ロ": [
    "LE-RE-RL-LL-LE"
+  ],
+  "ワ": [
+   "LH-LE-RE-RK-RL"
+  ],
+  "ヲ": [
+   "RH-RE-N-LH",
+   "H-N"
+  ],
+  "ン": [
+   "LH-LE",
+   "RS-W-LL"
   ]
  }
 }
