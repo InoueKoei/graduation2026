@@ -227,9 +227,16 @@ export function bindControls({
   shutterBtn.addEventListener('click', () => onShutter?.());
   document.getElementById('clear-records-btn').addEventListener('click', () => onClearRecords?.());
   // 係の人がキーボードやフットスイッチ（キー入力として届くもの）でも切れるように
+  // F13 は展示のリモコン（ELECOM P-SRB01BK）。リモコンは音量キーを送るので、USB 版では
+  // AutoHotkey（remote/remote.ahk）が F13 に変えて届ける。ボタンが自分では反応しないキーなので、
+  // 調整パネルを触ってフォーカスがボタンや入力欄にあっても切れるようにする
   window.addEventListener('keydown', (e) => {
-    if (e.repeat || e.target.closest?.('input, select, textarea, button')) return;
-    if (e.key !== ' ' && e.key !== 'Enter') return;
+    if (e.repeat) return;
+    const remote = e.key === 'F13';
+    if (!remote) {
+      if (e.target.closest?.('input, select, textarea, button')) return;
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+    }
     e.preventDefault();
     shutterBtn.classList.add('is-pressed');
     setTimeout(() => shutterBtn.classList.remove('is-pressed'), 120);
