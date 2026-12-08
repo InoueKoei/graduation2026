@@ -58,6 +58,16 @@ if not defined PY (
   exit /b 1
 )
 
+rem 展示のリモコン（ELECOM P-SRB01BK）。音量キーを F13 に変えて、シャッターとして届ける。
+rem 同梱の AutoHotkey で動かす。無くても KanaDance はキーボードとマウスで動く。
+rem サーバが終わると remote.ahk も自分で終わり、PC の音量キーは元に戻る。
+rem ※ 括弧のブロックにしない。フォルダ名に ) が入ると（「KanaDance-USB (2)」など）壊れるため
+set REMOTE=
+if exist "%~dp0remote\AutoHotkey64.exe" if exist "%~dp0remote\remote.ahk" set REMOTE=1
+if defined REMOTE start "" "%~dp0remote\AutoHotkey64.exe" "%~dp0remote\remote.ahk"
+if defined REMOTE echo   リモコンを使えるようにしました（音量キー → シャッター。Ctrl+Alt+Q で解除）
+if not defined REMOTE echo   リモコンの変換（remote フォルダ）が無いので、キーボードとマウスだけで動かします
+
 echo   %PY% で起動します...
 %PY% server.py
 

@@ -11,6 +11,8 @@
 #    ./build.sh --refresh-poses      → 登録済みポーズを取り直して上書き
 #    ./build.sh --no-python          → Python を同梱しない（PC 側に入っている場合）
 #    ./build.sh --full               → 削らずに丸ごと入れる（約 45MB）
+#    ./build.sh --allow-stale        → Supabase に届かなくても、手元の古い登録・線のまま作る
+#                                     （既定では止まる。古いまま気づかずに USB を作らないため）
 #
 #  やること:
 #    1. KanaDance 一式を app/ へコピー
@@ -18,6 +20,7 @@
 #    3. MediaPipe を vendor/ へダウンロード（ここだけネットが要る）
 #    4. Supabase の登録済みポーズを data/poses.json へ書き出し
 #    5. 埋め込み版 Python を同梱（インストーラではなく ZIP を展開するだけ）
+#    5.2 展示のリモコン用に AutoHotkey と remote.ahk を remote/ へ（音量キー → F13）
 #    6. server.py と起動用 .bat を置く
 #  出来上がったフォルダごと USB に入れれば、Windows 側は何も要らない。
 # ============================================================
@@ -27,12 +30,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(dirname "$HERE")"                       # KanaDance 本体
 
 REFRESH_POSES=0
+ALLOW_STALE=0
 WITH_PYTHON=1
 SLIM=1
 OUT=""
 for arg in "$@"; do
   case "$arg" in
     --refresh-poses) REFRESH_POSES=1 ;;
+    --allow-stale)   ALLOW_STALE=1 ;;
     --no-python)     WITH_PYTHON=0 ;;
     --with-python)   WITH_PYTHON=1 ;;
     --full)          SLIM=0 ;;
@@ -147,8 +152,14 @@ print('      %d 件（%s）' % (len(rows), ''.join(sorted({r['letter'] for r in 
 " "$POSES.new" "$POSES"
     rm -f "$POSES.new"
   else
-    echo "      取得できませんでした（ネットに出られない環境？）。空のまま進めます"
     rm -f "$POSES.new"
+    if [ "$ALLOW_STALE" != "1" ]; then
+      echo "      ✗ 登録済みポーズを取得できませんでした。Supabase のプロジェクトが一時停止していないか"
+      echo "        （無料プランは使わないと止まる。管理画面の Restore で戻る）、ネットにつながっているかを確かめてください。"
+      echo "        手元の古いままで作るなら --allow-stale"
+      exit 1
+    fi
+    echo "      取得できませんでした。--allow-stale なので手元のまま進めます"
     [ -s "$POSES" ] || echo "[]" > "$POSES"
   fi
 else
@@ -183,8 +194,13 @@ print('      字と線 %d 字（%s）' % (len(rows), ''.join(r['letter'] for r i
 " "$LINES_JSON.new" "$LINES_JSON" || true
   rm -f "$LINES_JSON.new"
 else
-  echo "      字と線の表を取得できませんでした。リポジトリの控えのまま"
   rm -f "$LINES_JSON.new"
+  if [ "$ALLOW_STALE" != "1" ]; then
+    echo "      ✗ 字と線の表（kana_lines）を取得できませんでした。Supabase のプロジェクトが一時停止していないか、"
+    echo "        ネットにつながっているかを確かめてください。リポジトリの控えのままで作るなら --allow-stale"
+    exit 1
+  fi
+  echo "      字と線の表を取得できませんでした。--allow-stale なのでリポジトリの控えのまま"
 fi
 
 # ── 5. Python を同梱 ───────────────────────────────────────
@@ -230,6 +246,31 @@ if [ "$WITH_PYTHON" = "1" ]; then
 else
   echo "[5/6] Python は同梱しません（--no-python）"
 fi
+
+# ── 5.2 展示のリモコン（AutoHotkey）を同梱 ─────────────────
+# ELECOM P-SRB01BK は音量キーを送るので、AutoHotkey で F13 に変えて KanaDance に届ける。
+# 公式の ZIP（インストーラではない）から AutoHotkey64.exe だけを取り出す。版は実機で確かめた 2.0.32 に固定し、
+# 公開されている SHA-256 と合わなければ止める（リモコンが効かない USB を気づかずに作らないため）。
+AHK_VER="2.0.32"
+echo "[5.2] リモコン用の AutoHotkey ${AHK_VER} を同梱"
+mkdir -p "$OUT/remote"
+AHK_ZIP="$OUT/.ahk.zip"
+rm -f "$AHK_ZIP"
+if ! fetch "https://www.autohotkey.com/download/2.0/AutoHotkey_${AHK_VER}.zip" "$AHK_ZIP"; then
+  echo "      ✗ AutoHotkey を取得できませんでした。ネットにつないでから作り直してください"
+  exit 1
+fi
+AHK_WANT=$(curl -fsSL -m 60 "https://www.autohotkey.com/download/2.0/AutoHotkey_${AHK_VER}.zip.sha256" | tr -d ' \r\n' | cut -c1-64 | tr 'A-F' 'a-f')
+AHK_GOT=$(shasum -a 256 "$AHK_ZIP" | cut -d' ' -f1)
+if [ -z "$AHK_WANT" ] || [ "$AHK_WANT" != "$AHK_GOT" ]; then
+  rm -f "$AHK_ZIP"
+  echo "      ✗ AutoHotkey の ZIP が公式の SHA-256 と合いません（期待 ${AHK_WANT:-取得失敗} / 実際 $AHK_GOT）"
+  exit 1
+fi
+unzip -oq "$AHK_ZIP" AutoHotkey64.exe license.txt -d "$OUT/remote"
+rm -f "$AHK_ZIP"
+cp "$HERE/remote/remote.ahk" "$OUT/remote/remote.ahk"
+echo "      remote/AutoHotkey64.exe と remote.ahk（SHA-256 一致）"
 
 # ── 5.5 大きいものを圧縮して置く ────────────────────────────
 # サーバが Content-Encoding: gzip を付けて返すので、ブラウザ側は何も変わらない。
